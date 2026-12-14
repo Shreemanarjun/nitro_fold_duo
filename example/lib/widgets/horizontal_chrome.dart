@@ -46,11 +46,13 @@ class HorizontalChrome extends StatelessWidget {
             ],
           ),
         ),
-        // The tab bar below takes the home-indicator inset, so the body must
-        // not be offered it a second time.
+        // The title row above took the status-bar inset and the tab bar below
+        // takes the home-indicator one, so the body must not be offered
+        // either a second time.
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
+            removeTop: true,
             removeBottom: selectedTab != null,
             child: body,
           ),

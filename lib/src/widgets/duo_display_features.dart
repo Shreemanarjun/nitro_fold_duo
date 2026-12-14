@@ -54,8 +54,9 @@ List<DisplayFeature> duoDisplayFeatures(DuoState state) => [
 /// )
 /// ```
 ///
-/// It adds to whatever the platform reported rather than replacing it, so an
-/// Android foldable keeps its own features untouched.
+/// It adds to whatever the platform reported rather than replacing it, and
+/// leaves out anything the platform already covers, so an Android foldable
+/// keeps its own features untouched and no fold is published twice.
 class DuoDisplayFeatures extends StatelessWidget {
   const DuoDisplayFeatures({super.key, required this.child});
 
@@ -65,14 +66,24 @@ class DuoDisplayFeatures extends StatelessWidget {
   Widget build(BuildContext context) {
     return SignalBuilder(
       builder: (context) {
-        final features = duoDisplayFeatures(duoState.value);
+        final media = MediaQuery.of(context);
+        final platform = media.displayFeatures;
+        // Where the platform already reports the fold — Android always has,
+        // and iOS will once the engine reads reserved regions itself — adding
+        // it again would publish the same crease twice. A hinge counts for
+        // both: it divides the display and hides what is behind it.
+        bool reported(DisplayFeatureType type) => platform.any(
+          (feature) =>
+              feature.type == type || feature.type == DisplayFeatureType.hinge,
+        );
+        final features = [
+          for (final feature in duoDisplayFeatures(duoState.value))
+            if (!reported(feature.type)) feature,
+        ];
         if (features.isEmpty) return child;
 
-        final media = MediaQuery.of(context);
         return MediaQuery(
-          data: media.copyWith(
-            displayFeatures: [...media.displayFeatures, ...features],
-          ),
+          data: media.copyWith(displayFeatures: [...platform, ...features]),
           child: child,
         );
       },

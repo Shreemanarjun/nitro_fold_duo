@@ -24,9 +24,12 @@ class DetailPage extends StatelessWidget {
         ),
         horizontalChrome: (context, body) =>
             HorizontalChrome(title: 'Detail', onBack: pop, body: body),
-        body: const Center(
+        // In one pane rather than centred on the whole body, where the message
+        // would sit across the crease whenever the fold divides the display.
+        body: const DuoSplit(
           key: Key('detailBody'),
-          child: Text('Pushed page — use the back control'),
+          primary: Center(child: Text('Pushed page — use the back control')),
+          secondary: SizedBox.shrink(),
         ),
       ),
     );

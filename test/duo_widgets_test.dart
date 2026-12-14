@@ -8,11 +8,18 @@ const _primary = Key('primary');
 const _secondary = Key('secondary');
 const _child = Key('child');
 
-Widget _split({Axis fallbackAxis = Axis.vertical}) => DuoSplit(
-  fallbackAxis: fallbackAxis,
-  primary: const ColoredBox(key: _primary, color: Color(0xFF000000)),
-  secondary: const ColoredBox(key: _secondary, color: Color(0xFFFFFFFF)),
-);
+class _Split extends StatelessWidget {
+  const _Split({this.fallbackAxis = Axis.vertical});
+
+  final Axis fallbackAxis;
+
+  @override
+  Widget build(BuildContext context) => DuoSplit(
+    fallbackAxis: fallbackAxis,
+    primary: const ColoredBox(key: _primary, color: Color(0xFF000000)),
+    secondary: const ColoredBox(key: _secondary, color: Color(0xFFFFFFFF)),
+  );
+}
 
 void main() {
   tearDown(() => debugSetDuoState(null));
@@ -28,7 +35,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        host(child: _split(), size: const Size(400, 800)),
+        host(child: const _Split(), size: const Size(400, 800)),
       );
 
       // The band itself stays empty: 380 above it, 380 below, 40 reserved.
@@ -47,7 +54,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        host(child: _split(), size: const Size(400, 800)),
+        host(child: const _Split(), size: const Size(400, 800)),
       );
 
       expect(tester.getSize(find.byKey(_primary)).width, 180);
@@ -62,13 +69,13 @@ void main() {
       debugSetDuoState(duo(hinge: DuoHingeStatus.closed));
 
       await tester.pumpWidget(
-        host(child: _split(), size: const Size(400, 800)),
+        host(child: const _Split(), size: const Size(400, 800)),
       );
       expect(tester.getSize(find.byKey(_primary)).height, 400);
 
       await tester.pumpWidget(
         host(
-          child: _split(fallbackAxis: Axis.horizontal),
+          child: const _Split(fallbackAxis: Axis.horizontal),
           size: const Size(400, 800),
         ),
       );
@@ -100,7 +107,7 @@ void main() {
       debugSetDuoState(duo(hinge: DuoHingeStatus.closed));
 
       await tester.pumpWidget(
-        host(child: _split(), size: const Size(400, 800)),
+        host(child: const _Split(), size: const Size(400, 800)),
       );
       expect(tester.getSize(find.byKey(_primary)).height, 400);
 
@@ -131,7 +138,7 @@ void main() {
                 height: 200,
                 child: ColoredBox(color: Color(0xFF000000)),
               ),
-              Expanded(child: _split()),
+              Expanded(child: const _Split()),
             ],
           ),
         ),
@@ -140,6 +147,45 @@ void main() {
       await tester.pump();
 
       expect(tester.getSize(find.byKey(_primary)).height, 180);
+    });
+
+    testWidgets('follows an ancestor that moves it without rebuilding it', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      debugSetDuoState(
+        duo(regions: [division(const Rect.fromLTWH(0, 380, 400, 40))]),
+      );
+      // Only the header rebuilds, the way a safe-area inset arrives a frame
+      // after a rotation: the split is moved, not rebuilt.
+      final header = ValueNotifier<double>(100);
+      addTearDown(header.dispose);
+
+      await tester.pumpWidget(
+        host(
+          size: const Size(400, 800),
+          child: Column(
+            children: [
+              ValueListenableBuilder<double>(
+                valueListenable: header,
+                builder: (context, height, _) => SizedBox(height: height),
+              ),
+              const Expanded(child: _Split()),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.getSize(find.byKey(_primary)).height, 280);
+
+      header.value = 200;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(_primary)).height, 180);
+
+      header.value = 0;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(_primary)).height, 380);
     });
   });
 

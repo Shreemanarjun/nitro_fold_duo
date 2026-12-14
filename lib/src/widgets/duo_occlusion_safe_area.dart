@@ -34,7 +34,6 @@ class _DuoOcclusionSafeAreaState extends State<DuoOcclusionSafeArea>
     with DuoLocalOrigin {
   @override
   Widget build(BuildContext context) {
-    scheduleOriginSync();
     return SignalBuilder(
       builder: (context) {
         // Read the signal here, in the build phase: LayoutBuilder's callback

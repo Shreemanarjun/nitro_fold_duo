@@ -111,6 +111,79 @@ void main() {
       expect(seen.last.type, DisplayFeatureType.fold);
     });
 
+    testWidgets('does not publish a fold the platform already reported', (
+      tester,
+    ) async {
+      // A bent fold with a hinge that also occludes: the plugin has a division
+      // and an occlusion to offer.
+      debugSetDuoState(
+        duo(
+          regions: [
+            division(const Rect.fromLTWH(456, 0, 40, 669)),
+            occlusion(const Rect.fromLTWH(456, 0, 40, 669)),
+          ],
+        ),
+      );
+      const bounds = Rect.fromLTWH(456, 0, 40, 669);
+      const cutout = DisplayFeature(
+        bounds: Rect.fromLTWH(0, 0, 10, 10),
+        type: DisplayFeatureType.cutout,
+        state: DisplayFeatureState.unknown,
+      );
+      const fold = DisplayFeature(
+        bounds: bounds,
+        type: DisplayFeatureType.fold,
+        state: DisplayFeatureState.postureHalfOpened,
+      );
+      const hinge = DisplayFeature(
+        bounds: bounds,
+        type: DisplayFeatureType.hinge,
+        state: DisplayFeatureState.postureHalfOpened,
+      );
+
+      // What the platform reports → the types the tree ends up with.
+      final cases = <List<DisplayFeature>, List<DisplayFeatureType>>{
+        // Nothing known: both of the plugin's features are added.
+        const []: [DisplayFeatureType.fold, DisplayFeatureType.cutout],
+        // The fold is known, the camera is not.
+        const [fold]: [DisplayFeatureType.fold, DisplayFeatureType.cutout],
+        // A cutout is known, the fold is not.
+        const [cutout]: [DisplayFeatureType.cutout, DisplayFeatureType.fold],
+        // Both known: the platform's list comes through as it was.
+        const [fold, cutout]: [
+          DisplayFeatureType.fold,
+          DisplayFeatureType.cutout,
+        ],
+        // A hinge divides and occludes, so it covers both.
+        const [hinge]: [DisplayFeatureType.hinge],
+      };
+
+      for (final MapEntry(key: platform, value: expected) in cases.entries) {
+        late List<DisplayFeature> seen;
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(displayFeatures: platform),
+            child: DuoDisplayFeatures(
+              child: Builder(
+                builder: (context) {
+                  seen = MediaQuery.displayFeaturesOf(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          [for (final feature in seen) feature.type],
+          expected,
+          reason: 'platform reported $platform',
+        );
+        // What the platform reported always comes first, untouched.
+        expect(seen.take(platform.length), platform);
+      }
+    });
+
     testWidgets('leaves the tree untouched when there is nothing to add', (
       tester,
     ) async {

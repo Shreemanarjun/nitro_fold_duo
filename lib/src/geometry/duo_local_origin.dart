@@ -8,9 +8,20 @@ import 'package:flutter/widgets.dart';
 mixin DuoLocalOrigin<T extends StatefulWidget> on State<T> {
   Offset localOrigin = Offset.zero;
 
-  void scheduleOriginSync() {
+  @override
+  void initState() {
+    super.initState();
+    _syncAfterFrame();
+  }
+
+  /// Re-armed after every frame rather than from `build`: an ancestor can move
+  /// this widget without rebuilding it — a rotation delivers the new size one
+  /// frame and the safe-area inset the next — and an origin read only on build
+  /// would stay where the widget used to be.
+  void _syncAfterFrame() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _syncAfterFrame();
       final box = context.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
       final origin = box.localToGlobal(Offset.zero);

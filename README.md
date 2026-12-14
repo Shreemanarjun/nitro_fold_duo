@@ -59,6 +59,12 @@ Android reports fold bounds, posture and separation through `FoldingFeature`,
 emits an occlusion when the hinge occludes fully, reads `TYPE_HINGE_ANGLE`
 where present, and derives corner insets from `RoundedCorner` on API 31+.
 `verticalBarEdge` is always `unspecified`; Android keeps bars horizontal.
+A closed Android foldable reports `hingeStatus == unknown`, never `closed`:
+WindowManager has no closed state and reports no fold on the cover display.
+Branch on `duoActiveDivision`, which is right on both platforms.
+
+What each platform documents, what was checked on devices and what is still
+open is in [doc/fold-platform-guide.md](doc/fold-platform-guide.md).
 
 ## Getting started
 
@@ -536,7 +542,7 @@ not at the view's top-left. `DuoState` also carries `activeDivision`,
 ## Testing
 
 ```sh
-flutter test                 # 116 tests, 100% line coverage
+flutter test                 # 118 tests, 100% line coverage
 ```
 
 Stage device state without hardware:
