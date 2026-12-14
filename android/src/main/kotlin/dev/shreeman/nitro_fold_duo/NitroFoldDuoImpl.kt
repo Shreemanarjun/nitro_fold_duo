@@ -53,6 +53,13 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
 
     override val stateChanges: Flow<DuoState> = state.asStateFlow()
 
+    /// The bridge creates an instance when Dart first asks for one, which is
+    /// after the activity attached — and it only forwards an attach to the
+    /// instances that exist at the time. Pick up the one that was missed.
+    override fun onAttached() {
+        activity?.let(::onActivityAttached)
+    }
+
     override fun onActivityAttached(activity: Activity) {
         detach()
         boundActivity = activity
