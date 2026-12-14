@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="dev.shreeman.nitro_fold_duo.ContractHostActivity"
+            android:exported="false" />
+    </application>
+</manifest>

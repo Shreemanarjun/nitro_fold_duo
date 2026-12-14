@@ -71,34 +71,66 @@ extension DuoStateRegions on DuoState {
 }
 
 /// Padding that clears active occlusion regions out of a box of [size] at
-/// [origin] in Flutter view coordinates.
+/// [origin] in Flutter view coordinates, along with any active division that
+/// only runs down one of its edges.
 ///
 /// Each region is cleared from the single cheapest edge it touches: a corner
 /// camera only needs clearing from one side, and insetting from both would
 /// throw away a whole band of the layout for nothing. A region that floats
 /// inside the box touches no edge and is left to the layout, since padding
-/// cannot clear it.
+/// cannot clear it — which is also why a division that crosses the box is
+/// left to [duoDivisionBand].
 EdgeInsets duoOcclusionInsets(
   DuoState state,
   Size size, {
   Offset origin = Offset.zero,
-}) {
+}) => _edgeClearance(
+  [...state.activeOcclusions, ...state.activeDivisions],
+  size,
+  origin,
+);
+
+/// Padding that clears an active division lying along an edge of a box of
+/// [size] at [origin] in Flutter view coordinates.
+///
+/// This is the fold an app meets in Split View: the window stops at the
+/// crease, so the reserved band only clips its edge. It separates nothing —
+/// [duoDivisionBand] returns null for it — but the system still reserves it.
+EdgeInsets duoDivisionEdgeInsets(
+  DuoState state,
+  Size size, {
+  Offset origin = Offset.zero,
+}) => _edgeClearance(state.activeDivisions, size, origin);
+
+EdgeInsets _edgeClearance(
+  Iterable<DuoReservedRegion> regions,
+  Size size,
+  Offset origin,
+) {
   var insets = EdgeInsets.zero;
   final box = Offset.zero & size;
 
-  for (final occlusion in state.activeOcclusions) {
-    final rect = occlusion.rect.shift(-origin);
+  for (final region in regions) {
+    final rect = region.rect.shift(-origin);
     if (!rect.overlaps(box)) continue;
 
+    // A division runs the whole length of the box, so its two ends always
+    // touch an edge. Only the edge it lies along can clear it.
+    final division = region.kind == DuoRegionKind.division;
+    final fromSides = !division || !region.isHorizontalBand;
+    final fromEnds = !division || region.isHorizontalBand;
+
     final options = <(double, EdgeInsets)>[
-      if (rect.left <= 0) (rect.right, EdgeInsets.only(left: rect.right)),
-      if (rect.top <= 0) (rect.bottom, EdgeInsets.only(top: rect.bottom)),
-      if (rect.right >= size.width)
+      if (fromSides && rect.left <= 0)
+        (rect.right, EdgeInsets.only(left: rect.right)),
+      if (fromEnds && rect.top <= 0)
+        (rect.bottom, EdgeInsets.only(top: rect.bottom)),
+      if (fromSides && rect.right >= size.width)
         (
           size.width - rect.left,
           EdgeInsets.only(right: size.width - rect.left),
         ),
-      if (rect.bottom >= size.height)
+      if (fromEnds && rect.bottom >= size.height)
         (
           size.height - rect.top,
           EdgeInsets.only(bottom: size.height - rect.top),

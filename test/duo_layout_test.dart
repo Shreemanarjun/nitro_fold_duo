@@ -205,4 +205,92 @@ void main() {
       );
     });
   });
+
+  group('a division along an edge', () {
+    // What Split View leaves of the fold: the window stops at the crease, so
+    // the band only clips one edge of it.
+    const cases = <(String, Rect, EdgeInsets)>[
+      ('right', Rect.fromLTWH(386, 0, 14, 800), EdgeInsets.only(right: 14)),
+      ('left', Rect.fromLTWH(0, 0, 14, 800), EdgeInsets.only(left: 14)),
+      ('top', Rect.fromLTWH(0, 0, 400, 14), EdgeInsets.only(top: 14)),
+      ('bottom', Rect.fromLTWH(0, 786, 400, 14), EdgeInsets.only(bottom: 14)),
+      // Overhanging the box, as the frame does before the window clips it.
+      ('right', Rect.fromLTWH(386, 0, 40, 800), EdgeInsets.only(right: 14)),
+      ('left', Rect.fromLTWH(-26, 0, 40, 800), EdgeInsets.only(left: 14)),
+    ];
+
+    test('is cleared from that edge and no other', () {
+      for (final (edge, rect, expected) in cases) {
+        final state = _state([_region(DuoRegionKind.division, rect)]);
+
+        expect(duoDivisionEdgeInsets(state, _box), expected, reason: edge);
+        expect(duoOcclusionInsets(state, _box), expected, reason: edge);
+        // It separates nothing, so there is no band to split around.
+        expect(duoDivisionBand(state, _box), isNull, reason: edge);
+      }
+    });
+
+    test('a division that crosses the box is left to the split', () {
+      for (final rect in const [
+        Rect.fromLTWH(180, 0, 40, 800),
+        Rect.fromLTWH(0, 380, 400, 40),
+        // An Android fold has no thickness.
+        Rect.fromLTWH(200, 0, 0, 800),
+      ]) {
+        final state = _state([_region(DuoRegionKind.division, rect)]);
+
+        expect(duoDivisionEdgeInsets(state, _box), EdgeInsets.zero);
+        expect(duoOcclusionInsets(state, _box), EdgeInsets.zero);
+        expect(duoDivisionBand(state, _box), isNotNull);
+      }
+    });
+
+    test('is ignored when flat, outside the box, or of no thickness', () {
+      for (final region in [
+        _region(
+          DuoRegionKind.division,
+          const Rect.fromLTWH(386, 0, 14, 800),
+          isActive: false,
+        ),
+        _region(DuoRegionKind.division, const Rect.fromLTWH(400, 0, 40, 800)),
+        _region(DuoRegionKind.division, const Rect.fromLTWH(400, 0, 0, 800)),
+      ]) {
+        expect(duoDivisionEdgeInsets(_state([region]), _box), EdgeInsets.zero);
+      }
+    });
+
+    test('resolves against the box it is asked about', () {
+      final state = _state([
+        _region(DuoRegionKind.division, const Rect.fromLTWH(456, 0, 14, 669)),
+      ]);
+      const origin = Offset(100, 0);
+
+      // A 370-wide box starting at x 100 ends at 470, where the band does.
+      expect(
+        duoDivisionEdgeInsets(state, const Size(370, 669), origin: origin),
+        const EdgeInsets.only(right: 14),
+      );
+      // A narrower one stops short of it.
+      expect(
+        duoDivisionEdgeInsets(state, const Size(300, 669), origin: origin),
+        EdgeInsets.zero,
+      );
+    });
+
+    test('occlusions are not the division helper\'s business', () {
+      final state = _state([
+        _region(DuoRegionKind.occlusion, const Rect.fromLTWH(316, 0, 84, 170)),
+        _region(DuoRegionKind.division, const Rect.fromLTWH(0, 0, 14, 800)),
+      ]);
+
+      expect(
+        duoDivisionEdgeInsets(state, _box),
+        const EdgeInsets.only(left: 14),
+      );
+      expect(
+        duoOcclusionInsets(state, _box),
+        const EdgeInsets.only(left: 14, right: 84),
+      );
+    });
+  });
 }

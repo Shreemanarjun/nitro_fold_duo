@@ -1,6 +1,6 @@
 name: nitro_fold_duo
 description: iPhone Duo support for Flutter backed by UIKit's reserved-region, hinge and vertical-bar APIs over Nitro FFI, with fold-aware layout and Liquid Glass chrome.
-version: 0.0.1
+version: 0.0.2
 homepage: https://github.com/Shreemanarjun/nitro_fold_duo
 repository: https://github.com/Shreemanarjun/nitro_fold_duo
 issue_tracker: https://github.com/Shreemanarjun/nitro_fold_duo/issues

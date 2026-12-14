@@ -692,5 +692,69 @@ void main() {
       expect(find.text('body'), findsOneWidget);
       expect(find.byType(DuoVerticalBar), findsNothing);
     });
+
+    testWidgets('keeps clear of a fold that only clips the window edge', (
+      tester,
+    ) async {
+      // Split View on the inner display: a half-width window that stops at
+      // the crease.
+      const window = Size(469, 669);
+      await tester.binding.setSurfaceSize(window);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const scaffold = DuoBarScaffold(
+        title: Text('Fold Duo'),
+        background: SizedBox.expand(key: Key('background')),
+        body: SizedBox.expand(key: Key('body')),
+      );
+      Rect rectOf(String key) => tester.getRect(find.byKey(Key(key)));
+
+      // The right-hand window: the bar keeps its strip on the right and the
+      // fold runs down the left edge.
+      debugSetDuoState(
+        duo(regions: [division(const Rect.fromLTWH(0, 0, 14, 669))]),
+      );
+      await tester.pumpWidget(host(size: window, child: scaffold));
+
+      expect(rectOf('body').left, 14);
+      expect(rectOf('body').right, 469 - 84);
+      expect(tester.getTopLeft(find.text('Fold Duo')).dx, 14 + 20);
+      expect(tester.getTopLeft(find.byType(DuoVerticalBar)).dx, 469 - 84);
+      // The background is allowed under the reserved band; the body is not.
+      expect(rectOf('background'), Offset.zero & window);
+
+      // The left-hand window: no strip, and the fold on the right edge.
+      debugSetDuoState(
+        duo(
+          edge: DuoVerticalBarEdge.leading,
+          regions: [division(const Rect.fromLTWH(456, 0, 14, 669))],
+        ),
+      );
+      await tester.pumpWidget(
+        host(
+          size: window,
+          viewPadding: const EdgeInsets.only(bottom: 34),
+          child: scaffold,
+        ),
+      );
+
+      expect(find.byType(DuoVerticalBar), findsNothing);
+      expect(rectOf('body'), const Rect.fromLTWH(0, 0, 456, 669));
+      expect(rectOf('background'), Offset.zero & window);
+
+      // Full screen again: the fold crosses the window and is the split's
+      // business, so the body gets the whole width back.
+      debugSetDuoState(
+        duo(
+          edge: DuoVerticalBarEdge.unspecified,
+          regions: [division(const Rect.fromLTWH(456, 0, 40, 669))],
+        ),
+      );
+      await tester.binding.setSurfaceSize(duoInnerSize);
+      await tester.pumpWidget(
+        host(viewPadding: phoneViewPadding, child: scaffold),
+      );
+
+      expect(rectOf('body'), Offset.zero & duoInnerSize);
+    });
   });
 }

@@ -5,10 +5,15 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.graphics.Rect
 import android.os.Build
 import android.view.RoundedCorner
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import io.flutter.embedding.android.FlutterView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +54,11 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
     private var hingeAngle: Double? = null
     private var hingeSensor: HingeSensor? = null
 
+    // The plugin is attached before the activity has built or laid out its
+    // views, so the first snapshot knows neither where the Flutter view is nor
+    // how the corners are rounded. A layout pass is when both become true.
+    private val onLayout = ViewTreeObserver.OnGlobalLayoutListener { publish() }
+
     override fun currentState(): DuoState = state.value
 
     override val stateChanges: Flow<DuoState> = state.asStateFlow()
@@ -79,6 +89,8 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
             publish()
         }.also { it.start() }
 
+        activity.window?.decorView?.viewTreeObserver?.addOnGlobalLayoutListener(onLayout)
+
         publish()
     }
 
@@ -92,6 +104,9 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
         layoutJob = null
         hingeSensor?.stop()
         hingeSensor = null
+        boundActivity?.window?.decorView?.viewTreeObserver
+            ?.takeIf { it.isAlive }
+            ?.removeOnGlobalLayoutListener(onLayout)
         boundActivity = null
         folding = null
         hingeAngle = null
@@ -104,7 +119,13 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
 
         val regions = mutableListOf<DuoReservedRegion>()
         if (fold != null) {
-            val bounds = fold.bounds
+            // WindowManager reports the fold in window coordinates and regions
+            // are promised in the Flutter view's. The two only agree while
+            // the view sits at the window's origin, which an add-to-app host
+            // need not arrange.
+            val origin = IntArray(2)
+            activity.window?.decorView?.firstFlutterView()?.getLocationInWindow(origin)
+            val bounds = Rect(fold.bounds).apply { offset(-origin[0], -origin[1]) }
             regions += region(
                 kind = DuoRegionKind.DIVISION,
                 left = bounds.left / density,
@@ -233,6 +254,12 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
             cornerInsets = NO_INSETS,
         )
     }
+}
+
+private fun View.firstFlutterView(): FlutterView? = when (this) {
+    is FlutterView -> this
+    is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).firstFlutterView() }
+    else -> null
 }
 
 /// Reads the hinge-angle sensor, where the device has one. WindowManager

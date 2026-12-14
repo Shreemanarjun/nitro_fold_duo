@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:signals_flutter/signals_flutter.dart';
 
+import '../geometry/duo_geometry.dart';
 import '../geometry/duo_signals.dart';
 import 'duo_bar_item.dart';
 import 'duo_bar_metrics.dart';
@@ -10,6 +11,9 @@ import 'duo_glass_surface.dart';
 import 'duo_vertical_bar.dart';
 
 /// Keeps [body] clear of the Duo vertical strip and draws the bar in it.
+///
+/// It also keeps clear of a fold that only runs down the window's edge, as it
+/// does in Split View. [background] is the one thing drawn under both.
 ///
 /// Where the system keeps bars horizontal — the inner display in portrait, and
 /// every other iPhone — the strip does not exist and [horizontalChrome] draws
@@ -83,8 +87,14 @@ class DuoBarScaffold extends StatelessWidget {
         final barStyle = style ?? DuoBarTheme.of(context);
         final viewPadding = MediaQuery.viewPaddingOf(context);
         final side = DuoLayout.barSide(viewPadding, state: state);
+        // In Split View the window stops at the crease, and the fold reserves
+        // a sliver of its edge without dividing anything.
+        final edge = duoDivisionEdgeInsets(state, MediaQuery.sizeOf(context));
         if (side == null) {
-          final chrome = horizontalChrome?.call(context, body) ?? body;
+          final chrome = Padding(
+            padding: edge,
+            child: horizontalChrome?.call(context, body) ?? body,
+          );
           return background == null
               ? chrome
               : Stack(
@@ -97,10 +107,12 @@ class DuoBarScaffold extends StatelessWidget {
 
         final strip = barStyle.stripWidth ?? DuoLayout.stripWidth(viewPadding);
         final content = Padding(
-          padding: switch (side) {
-            DuoBarSide.left => EdgeInsets.only(left: strip),
-            DuoBarSide.right => EdgeInsets.only(right: strip),
-          },
+          padding:
+              edge +
+              switch (side) {
+                DuoBarSide.left => EdgeInsets.only(left: strip),
+                DuoBarSide.right => EdgeInsets.only(right: strip),
+              },
           child: title == null
               ? body
               : Column(

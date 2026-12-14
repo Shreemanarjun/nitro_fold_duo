@@ -6,7 +6,7 @@ over FFI — no method channels.
 
 ```yaml
 dependencies:
-  nitro_fold_duo: ^0.0.1
+  nitro_fold_duo: ^0.0.2
 ```
 
 ```dart
@@ -224,7 +224,8 @@ nest a `DuoSplit` inside a scroll view or a navigation container.
 
 Insets a child clear of whatever can obscure it — on Duo, the camera. Each
 region is cleared from the single cheapest edge it touches, so a corner camera
-costs one side rather than two.
+costs one side rather than two. It also clears a fold that only runs down one
+edge of the box, which is what Split View leaves of it.
 
 ```dart
 DuoOcclusionSafeArea(
@@ -270,7 +271,8 @@ final features = duoDisplayFeatures(duoState.value);
 
 On iPhone Duo the toolbar and tab bar move to a vertical strip at the side of
 the display, as native Liquid Glass capsules. This reserves that strip, draws
-the bar in it, and keeps `body` clear.
+the bar in it, and keeps `body` clear. In Split View, where the window stops at
+the crease, it keeps `body` clear of that edge too.
 
 ![The vertical bar on the outer display](doc/screenshots/outer-display.png)
 
@@ -528,6 +530,9 @@ if (split != null) {
 // Padding that clears the cameras out of that same box.
 final insets = duoOcclusionInsets(state, const Size(400, 800));
 
+// Padding for a fold that only clips the box's edge, as in Split View.
+final edge = duoDivisionEdgeInsets(state, const Size(400, 800));
+
 // Which toolbar groups fit, and what moves into the overflow menu.
 final fitted = duoBarOverflow(
   groups: DuoVerticalBar.groupsOf(actions),
@@ -535,14 +540,14 @@ final fitted = duoBarOverflow(
 );
 ```
 
-`duoDivisionBand` and `duoOcclusionInsets` take an `origin` for a box that is
-not at the view's top-left. `DuoState` also carries `activeDivision`,
+`duoDivisionBand`, `duoOcclusionInsets` and `duoDivisionEdgeInsets` take an
+`origin` for a box that is not at the view's top-left. `DuoState` also carries `activeDivision`,
 `activeDivisions` and `activeOcclusions` extensions.
 
 ## Testing
 
 ```sh
-flutter test                 # 118 tests, 100% line coverage
+flutter test                 # 124 tests, 100% line coverage
 ```
 
 Stage device state without hardware:
@@ -574,6 +579,40 @@ addTearDown(() => debugSetDuoState(null));
 
 `debugSetDuoBridge` replaces the whole plugin with a fake for bridge-level
 tests, and `debugClearDuoBridge` restores the real one.
+
+### Native contract
+
+The Dart tests never reach Kotlin or Swift, so each platform has a test of what
+the native side reports.
+
+Android fakes the fold through WindowManager's own test rule, so every posture
+is reachable on any emulator:
+
+```sh
+cd example/android
+./gradlew :nitro_fold_duo:connectedDebugAndroidTest
+```
+
+iOS has no way to fake a reserved region, so the simulator is walked through
+its poses and the tests run once in each, comparing what the plugin published
+with what UIKit reports for the Flutter view:
+
+```sh
+cd example
+tool/ios_contract.sh <duo-udid>
+```
+
+```
+ok    0° → closed
+ok    90° → partiallyOpen
+ok    135° → partiallyOpen
+ok    180° → fullyOpen
+ok    0° → closed
+```
+
+The inner display ignores an app's request to rotate, so that run covers the
+inner display in landscape only; both rotations of the cover display are
+checked.
 
 ### Fold poses
 
@@ -608,17 +647,19 @@ path run:
 
 ```sh
 cd example
-dart pub global activate patrol_cli 4.8.0
+dart pub global activate patrol_cli
 ruby tool/setup_patrol_ios.rb   # once, and after a Patrol upgrade
-patrol test --target integration_test/patrol_test.dart -d <duo-udid>
+tool/patrol_test.sh -d <duo-udid>        # or -d <android-serial>
 ```
 
-`patrol_cli` reports `Total: 0` against Xcode 27.1 result bundles even when
-tests ran — still so in 4.8.0. Read the bundle instead:
+`patrol test` exits 0 with `Total: 0` when the native runner is not wired into
+the platform project, and prints the same for an iOS run that passed, because
+it cannot read Xcode 27 result bundles (still so in `patrol_cli` 4.9.0). The
+wrapper fails a run in which nothing ran, and on iOS takes the totals from the
+result bundle instead.
 
-```sh
-xcrun xcresulttool get test-results tests --path build/ios_results_*.xcresult
-```
+Patrol's iOS run tests a clone of the simulator, which leaves the simulator
+itself shut down afterwards.
 
 ## Development
 

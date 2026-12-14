@@ -242,12 +242,16 @@ void _helpers(BuildContext context, DuoState state) {
 
   final insets = duoOcclusionInsets(state, const Size(400, 800));
 
+  final edge = duoDivisionEdgeInsets(state, const Size(400, 800));
+
   final fitted = duoBarOverflow(
     groups: DuoVerticalBar.groupsOf(actions),
     available: 600,
   );
 
-  debugPrint('$side $width $top $bottom $insets ${fitted.overflow.length}');
+  debugPrint(
+    '$side $width $top $bottom $insets $edge ${fitted.overflow.length}',
+  );
 }
 
 // --- testing ---------------------------------------------------------------

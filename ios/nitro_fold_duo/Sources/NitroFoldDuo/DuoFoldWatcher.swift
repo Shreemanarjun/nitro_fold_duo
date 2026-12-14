@@ -102,7 +102,8 @@ private final class DuoProbeView: UIView {
 final class DuoFoldWatcher {
     static var shared: DuoFoldWatcher?
 
-    private let box: DuoStateBox
+    /// Not private: the contract test reads what was published through it.
+    let box: DuoStateBox
     private var probe: DuoProbeView?
     private var hingeAngle: Double?
     private var hingeStatus: DuoHingeStatus = .unknown

@@ -90,7 +90,8 @@ transcripts. The Android emulator's foldable page returned 404.
 
 - **`FOLD.ANDROID.BOUNDS`** `bounds` is "within the application window in the
   window coordinate space". This equals Flutter-view space only while the
-  `FlutterView` sits at the window origin.
+  `FlutterView` sits at the window origin, so the plugin subtracts the view's
+  position in the window.
 - **`FOLD.ANDROID.STATE`** `FoldingFeature.State` has `FLAT` and `HALF_OPENED`
   and nothing else. There is no documented way to detect a closed device.
 - **`FOLD.ANDROID.SEPARATING`** "Display panels connected by a hinge are always
@@ -135,22 +136,23 @@ transcripts. The Android emulator's foldable page returned 404.
 
 | API | iOS | Android | Checked by |
 |---|---|---|---|
-| `currentState()` | Yes | Yes | Device, both |
+| `currentState()` | Yes | Yes | Device and contract test, both |
 | `stateChanges` | Yes | Yes | Device, both: fold, rotate, Split View update live |
 | `DuoState.isSupported` | `true` from 27.1 | `true` once an activity is attached | Device, both |
 | `hingeStatus.closed` | Yes | Never: reports `unknown` | Device, both |
-| `hingeStatus.partiallyOpen` / `fullyOpen` | Yes | Yes | Device, both |
+| `hingeStatus.partiallyOpen` / `fullyOpen` | Yes | Yes | Device and contract test, both |
 | `hingeAngle` | Radians | Radians, from degrees | Device, both: 0, 90, 135, 180 |
 | Division region | Yes, 40pt | Yes, zero width on the emulator | Device, both, four rotations |
-| Occlusion region | Cameras and status cluster | Only an occluding hinge | Device on iOS; not run on Android (no dual-screen emulator) |
+| Occlusion region | Cameras and status cluster | Only an occluding hinge | Device on iOS; contract test on Android with a faked hinge |
 | Region margins | Reported | Always zero | Dart tests only |
 | `verticalBarEdge` | Leading, trailing, unspecified | Always unspecified | Device, both |
 | `cornerInsets` | From iOS 26 | From API 31; 0 on the emulator | Device on iOS; Android value never non-zero |
-| `updateGlassCapsule` / `updateGlassSurface` | Yes | Accepted and ignored | Device, both |
-| `setGlassCapsuleMenu` | Yes | Accepted and ignored | Device on iOS: menu entry reached Dart |
-| `glassCapsulePresses` | Yes | Never emits | Device on iOS: button, menu, tab, back |
+| `updateGlassCapsule` / `updateGlassSurface` | Yes | Accepted and ignored | Device and contract test, both |
+| `setGlassCapsuleMenu` | Yes | Accepted and ignored | Device on iOS: menu entry reached Dart; contract test, both |
+| `glassCapsulePresses` | Yes | Never emits | Device on iOS: button, menu, tab, back; contract test, both |
 | `DuoSplit` | Yes | Yes | Device, both; Dart tests |
 | `DuoOcclusionSafeArea` | Yes | Yes | Dart tests only; the example does not use it |
+| `duoDivisionEdgeInsets` | Yes | Yes | Dart tests; device on iOS through `DuoBarScaffold` in Split View |
 | `DuoDisplayFeatures` | Yes | Yes, defers to the engine | Device, both: dialog placement |
 | `DuoBarScaffold` vertical bar | Yes | Horizontal chrome | Device, both |
 
@@ -174,8 +176,8 @@ State tab and checking pane, bar and dialog placement.
 | Flat, landscape and portrait | Division inactive, panes share the box, no gutter |
 | Fold with a dialog open | Dialog moves to one side of the crease as the device bends |
 | Closed, open, closed | Cover layout recovered |
-| Split View, left | 469×669, division clipped to 456,0 14×669, bar edge leading, horizontal chrome |
-| Split View, right | 469×669, division 0,0 14×669, bar trailing with its strip |
+| Split View, left | 469×669, division clipped to 456,0 14×669, bar edge leading, horizontal chrome ending at 456 |
+| Split View, right | 469×669, division 0,0 14×669, bar trailing with its strip, title and body starting at 14 |
 | Split View back to full screen | Full geometry recovered |
 | Native capsule button, overflow entry, tab, back | Each reached Dart |
 
@@ -210,6 +212,15 @@ State tab and checking pane, bar and dialog placement.
   list in which the Android engine already reports one. This follows from the
   code and Flutter's documentation; the doubled list was not read off a
   device. See `FOLD.FLUTTER.DUPLICATE`.
+- **`FOLD.FIX.EDGE.DIVISION`** In Split View an active division clips 14pt of
+  the window edge and nothing inset it; in the right-hand window the example's
+  text started 2pt inside it. `duoDivisionEdgeInsets` clears it, and
+  `DuoBarScaffold` and `duoOcclusionInsets` apply it. Checked on the simulator
+  in both halves.
+- **`FOLD.FIX.ANDROID.ORIGIN`** Android regions were in window coordinates. The
+  plugin now subtracts the `FlutterView`'s position in the window and
+  republishes on layout, which also picks up corner insets that were not known
+  when the activity attached. See `FOLD.ANDROID.BOUNDS`.
 - **`FOLD.FIX.EXAMPLE.PADDING`** The example's horizontal chrome offered the
   status-bar inset to the body a second time, leaving a blank band above the
   list.
@@ -220,24 +231,15 @@ State tab and checking pane, bar and dialog placement.
 
 Ordered by how much each can hurt an app.
 
-- **`FOLD.GAP.NATIVE.TESTS`** The Kotlin and Swift sources and the generated
-  bridge codec have no automated test. `FOLD.FIX.ANDROID.ATTACH` went
-  unnoticed because of this.
-- **`FOLD.GAP.EDGE.DIVISION`** In Split View an active division clips 14pt of
-  the window edge. `DuoSplit` rightly does not split on it, but nothing insets
-  it either; in the right-hand window the example's text starts 2pt inside it.
-  Dialogs are kept clear. Proposal: let `duoOcclusionInsets` clear an active
-  division that touches one edge.
 - **`FOLD.GAP.ANDROID.CLOSED`** `hingeStatus` is `unknown` on a closed Android
   device, never `closed`. The platform has no such state. Branch on "no active
   division", which is correct on both platforms.
-- **`FOLD.GAP.ANDROID.ORIGIN`** Android bounds are window coordinates. An
-  add-to-app host that places the `FlutterView` away from the window origin
-  gets offset regions. The fold also reports the window's full height (701)
-  against a 641-high view, which `DuoSplit` tolerates.
 - **`FOLD.GAP.IOS.SPLITVIEW.BAR`** In the left Split View window the system
   reports a leading bar edge but reserves no strip, so the plugin draws
   horizontal chrome where a UIKit app would get a vertical bar.
+- **`FOLD.GAP.IOS.INSTANCES`** Each `NitroFoldDuoImpl` creates its own watcher
+  and replaces the shared one, so a second instance would leave the first with
+  a state that no longer updates. One instance is all the Dart API creates.
 - **`FOLD.GAP.IOS.STALE`** The hinge handler re-reads regions outside a layout
   pass. Reviewers of #193025 report `isActive` can lag the hinge there. No
   inconsistent state was seen in the run; the layout-pass read corrects it.
@@ -245,31 +247,46 @@ Ordered by how much each can hurt an app.
   observed. A second scene or engine gets no regions.
 - **`FOLD.GAP.ANDROID.SENSOR`** The hinge sensor is a wake-up sensor and stays
   registered while the app is in the background.
+- **`FOLD.GAP.ANDROID.HEIGHT`** The fold is reported at the window's full
+  height (701) against a 641-high view. `DuoSplit` tolerates it.
+- **`FOLD.GAP.CONTRACT.IOS`** The iOS contract test cannot rotate the inner
+  display or enter Split View, so the inner display in portrait and both Split
+  View halves are covered by the hand-driven run only.
 - **`FOLD.GAP.UNTESTED`** Not run: a physical foldable, a Pixel Fold emulator,
-  a dual-screen device with an occluding hinge, Android multi-window,
-  right-to-left layout on a device, an active inner camera, and any release
-  build.
-- **`FOLD.GAP.PATROL.ANDROID`** Patrol's Android runner was not wired, so
-  `patrol test` on Android passed with zero tests. The runner is now added
-  under `example/android`, but its first run was stopped before it finished.
+  Android multi-window, right-to-left layout on a device, an active inner
+  camera, and any release build.
 
-## Reaching full coverage
+## Coverage
 
-Hand-written Dart is at 527 of 527 lines (`flutter test --coverage`). The
-remaining distance is all native.
+Hand-written Dart is at 539 of 539 lines (`flutter test --coverage`, 124
+tests). The generated Dart bridge is only exercised on a device.
 
-1. **Android contract test.** An instrumented test with
-   `androidx.window:window-testing`: push `FLAT`, `HALF_OPENED`, a vertical and
-   a horizontal fold, a `FULL` occluding hinge and an empty layout through
-   `WindowLayoutInfoPublisherRule`, and assert `currentState()` for each.
-   Include an instance created after the activity attached.
-2. **iOS contract test.** An XCTest on the iPhone Duo simulator that sets the
-   hinge with the `hinge` script and asserts the published state at 0°, 90°,
-   135° and 180°, in both inner orientations and in Split View.
-3. **Device matrix as a script.** `example/tool/fold_check.dart` already walks
-   the iOS poses; extend it to the rows above and add an Android twin driven by
-   `adb emu`. It needs the `marionette` CLI, which was not installed here.
-4. **Patrol on both platforms.** Finish the Android run, and fail the job when
-   the total is zero.
-5. **CI.** Build once, run the Dart tests with coverage, then the two contract
-   tests on cached builds, then a coverage gate.
+- **Android native.** `NitroFoldDuoContractTest` runs on an emulator and fakes
+  the fold through `WindowLayoutInfoPublisherRule`: flat and half-opened folds
+  on both axes, an occluding hinge, the fold going away, the hinge angle, an
+  instance created after the activity attached, a `FlutterView` away from the
+  window origin, and the bar calls. Five tests, and it fails on each of three
+  deliberate breakages of the implementation.
+
+  ```sh
+  cd example/android && ./gradlew :nitro_fold_duo:connectedDebugAndroidTest
+  ```
+
+- **iOS native.** `DuoContractTests` in `example/ios/RunnerTests` runs inside
+  the app and compares what the plugin published with what UIKit reports for
+  the Flutter view, in every rotation the display allows, plus the capsule and
+  surface views. `tool/ios_contract.sh` walks the simulator through 0°, 90°,
+  135°, 180° and back to 0° and runs it at each. It fails when the plugin stops
+  asking for inactive regions.
+
+  ```sh
+  cd example && tool/ios_contract.sh <duo-udid>
+  ```
+
+- **Patrol.** Two tests run on each platform through the real bridge; the four
+  that press native capsules stay skipped on iOS for the XCUITest reason the
+  README gives. `tool/patrol_test.sh` fails a run in which no test ran.
+
+Still to do: run the three commands above in CI on cached builds, and script
+the hand-driven rows (`example/tool/fold_check.dart` walks the iOS poses but
+needs the `marionette` CLI, which was not installed here).
