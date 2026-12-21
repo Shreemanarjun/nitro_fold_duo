@@ -1,3 +1,7 @@
+## 0.0.3
+
+* Removed stale unused `linux/src/HybridNitroFoldDuoImpl.cpp` and `windows/src/HybridNitroFoldDuoImpl.cpp` TODO stubs; the desktop build compiles `src/HybridNitroFoldDuo.cpp` via `NITRO_IMPL_SRC_nitro_fold_duo` (unchanged behaviour: `isSupported == false`).
+
 ## 0.0.2
 
 Fixes found by running every pose on an iPhone Duo simulator and an Android
