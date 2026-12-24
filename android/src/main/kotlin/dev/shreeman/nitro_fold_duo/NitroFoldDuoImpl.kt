@@ -259,10 +259,12 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
 ///
 /// On Flutter this is the FlutterView, found by class name so this plugin
 /// carries no Flutter embedding compile dependency and runs under DartNative.
-/// DartNative and other hosts fall back to the content root.
+/// Hosts without a FlutterView leave the window origin untouched, which is
+/// what WindowManager reports the fold in.
 private fun hostView(activity: Activity): View? {
     val content = activity.findViewById<ViewGroup>(android.R.id.content)
-    return content?.firstFlutterView() ?: content ?: activity.window?.decorView
+    return content?.firstFlutterView()
+        ?: activity.window?.decorView?.firstFlutterView()
 }
 
 private fun View.firstFlutterView(): View? {
