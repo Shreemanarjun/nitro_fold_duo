@@ -13,7 +13,6 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
-import io.flutter.embedding.android.FlutterView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -124,7 +123,7 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
             // the view sits at the window's origin, which an add-to-app host
             // need not arrange.
             val origin = IntArray(2)
-            activity.window?.decorView?.firstFlutterView()?.getLocationInWindow(origin)
+            hostView(activity)?.getLocationInWindow(origin)
             val bounds = Rect(fold.bounds).apply { offset(-origin[0], -origin[1]) }
             regions += region(
                 kind = DuoRegionKind.DIVISION,
@@ -256,10 +255,25 @@ class NitroFoldDuoImpl : HybridNitroFoldDuoSpec {
     }
 }
 
-private fun View.firstFlutterView(): FlutterView? = when (this) {
-    is FlutterView -> this
-    is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).firstFlutterView() }
-    else -> null
+/// The view reserved regions are reported against.
+///
+/// On Flutter this is the FlutterView, found by class name so this plugin
+/// carries no Flutter embedding compile dependency and runs under DartNative.
+/// DartNative and other hosts fall back to the content root.
+private fun hostView(activity: Activity): View? {
+    val content = activity.findViewById<ViewGroup>(android.R.id.content)
+    return content?.firstFlutterView() ?: content ?: activity.window?.decorView
+}
+
+private fun View.firstFlutterView(): View? {
+    if (javaClass.name == "io.flutter.embedding.android.FlutterView") return this
+    if (this is ViewGroup) {
+        for (i in 0 until childCount) {
+            val found = getChildAt(i).firstFlutterView()
+            if (found != null) return found
+        }
+    }
+    return null
 }
 
 /// Reads the hinge-angle sensor, where the device has one. WindowManager

@@ -1,12 +1,12 @@
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:meta/meta.dart';
 
 import 'nitro_fold_duo.native.dart';
 
 NitroFoldDuo? _override;
 bool _overridden = false;
 
-/// The native bridge, or null where there is none — under `flutter test`, and
-/// on platforms the plugin does not build for.
+/// The native bridge, or null where there is none: a host without the native
+/// library, and a unit test host without one.
 ///
 /// Duo geometry is an optional capability: callers fall back rather than
 /// failing, so this answers null instead of throwing.

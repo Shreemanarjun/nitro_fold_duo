@@ -1,17 +1,26 @@
 # nitro_fold_duo_example
 
-Demonstrates how to use the nitro_fold_duo plugin.
+Demonstrates the Flutter widgets from `nitro_fold_duo_flutter_ui`, which
+re-exports the pure-Dart `nitro_fold_duo` core.
 
-## Getting Started
+The example depends on both packages by path:
 
-This project is a starting point for a Flutter application.
+```yaml
+dependencies:
+  nitro_fold_duo:
+    path: ../
+  nitro_fold_duo_flutter_ui:
+    path: ../packages/nitro_fold_duo_flutter_ui
+```
 
-A few resources to get you started if this is your first Flutter project:
+Run it on a connected device or simulator:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+flutter pub get
+flutter test
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For tests, `flutter test` runs the widget tests. `flutter analyze` checks the
+example, the UI package and the pure core. See the root README for the full API
+and DartNative setup.

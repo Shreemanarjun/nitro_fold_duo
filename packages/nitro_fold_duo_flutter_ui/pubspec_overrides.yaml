@@ -1,0 +1,3 @@
+dependency_overrides:
+  nitro_fold_duo:
+    path: ../..

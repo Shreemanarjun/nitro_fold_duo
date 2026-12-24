@@ -4,6 +4,7 @@ import UIKit
 import XCTest
 
 @testable import nitro_fold_duo
+@testable import nitro_fold_duo_flutter_ui
 
 /// The plugin's native side, checked against UIKit itself.
 ///
@@ -197,7 +198,7 @@ final class DuoContractTests: XCTestCase {
     XCTAssertTrue(buttons().isEmpty)
 
     // Dart addresses a capsule by its platform view id, through the registry.
-    DuoGlassCapsuleRegistry.apply(
+    DuoGlassCapsuleRegistry.shared.apply(
       id: id, symbols: ["bookmark", "tag", "ellipsis"], titles: ["Save for later", "", "More"],
       selectedIndex: 1, tint: 0xFF11_2233, symbolPointSize: 17, isDark: true)
 
@@ -221,7 +222,7 @@ final class DuoContractTests: XCTestCase {
     XCTAssertEqual(presses.map(\.menuIndex), [-1, -1])
 
     // The overflow button gets a real menu, and its entries report instead.
-    DuoGlassCapsuleRegistry.setMenu(
+    DuoGlassCapsuleRegistry.shared.setMenu(
       id: id, buttonIndex: 2, titles: ["Format", "Theme"],
       symbols: ["textformat", "paintbrush"])
     let overflow = buttons()[2]
@@ -241,12 +242,12 @@ final class DuoContractTests: XCTestCase {
 
     // An empty menu clears it, a button that is not there is ignored, and
     // the same symbols keep the same buttons.
-    DuoGlassCapsuleRegistry.setMenu(id: id, buttonIndex: 2, titles: [], symbols: [])
-    DuoGlassCapsuleRegistry.setMenu(id: id, buttonIndex: 7, titles: ["x"], symbols: [])
+    DuoGlassCapsuleRegistry.shared.setMenu(id: id, buttonIndex: 2, titles: [], symbols: [])
+    DuoGlassCapsuleRegistry.shared.setMenu(id: id, buttonIndex: 7, titles: ["x"], symbols: [])
     XCTAssertNil(buttons()[2].menu)
     XCTAssertFalse(buttons()[2].showsMenuAsPrimaryAction)
     let kept = buttons()
-    DuoGlassCapsuleRegistry.apply(
+    DuoGlassCapsuleRegistry.shared.apply(
       id: id, symbols: ["bookmark", "tag", "ellipsis"], titles: [], selectedIndex: -1,
       tint: 0, symbolPointSize: 17, isDark: false)
     XCTAssertEqual(buttons(), kept)
@@ -257,10 +258,10 @@ final class DuoContractTests: XCTestCase {
     XCTAssertEqual(capsule.view().overrideUserInterfaceStyle, .light)
 
     // New symbols rebuild the column; an unknown id reaches nothing.
-    DuoGlassCapsuleRegistry.apply(
+    DuoGlassCapsuleRegistry.shared.apply(
       id: id, symbols: ["flag"], titles: ["Flag"], selectedIndex: 0, tint: 0,
       symbolPointSize: 22, isDark: false)
-    DuoGlassCapsuleRegistry.apply(
+    DuoGlassCapsuleRegistry.shared.apply(
       id: id + 1, symbols: ["a", "b"], titles: [], selectedIndex: 0, tint: 0,
       symbolPointSize: 17, isDark: false)
     XCTAssertEqual(buttons().count, 1)
@@ -271,12 +272,12 @@ final class DuoContractTests: XCTestCase {
     let id: Int64 = 9002
     let surface = DuoGlassSurfaceView(frame: CGRect(x: 0, y: 0, width: 200, height: 52), viewId: id)
 
-    DuoGlassSurfaceRegistry.apply(id: id, cornerRadius: 14, tint: 0, isDark: true)
+    DuoGlassSurfaceRegistry.shared.apply(id: id, cornerRadius: 14, tint: 0, isDark: true)
     XCTAssertEqual(surface.view().layer.cornerRadius, 14)
     XCTAssertEqual(surface.view().overrideUserInterfaceStyle, .dark)
 
-    DuoGlassSurfaceRegistry.apply(id: id, cornerRadius: 0, tint: 0x8011_2233, isDark: false)
-    DuoGlassSurfaceRegistry.apply(id: id + 1, cornerRadius: 30, tint: 0, isDark: true)
+    DuoGlassSurfaceRegistry.shared.apply(id: id, cornerRadius: 0, tint: 0x8011_2233, isDark: false)
+    DuoGlassSurfaceRegistry.shared.apply(id: id + 1, cornerRadius: 30, tint: 0, isDark: true)
     XCTAssertEqual(surface.view().layer.cornerRadius, 0)
     XCTAssertEqual(surface.view().overrideUserInterfaceStyle, .light)
     XCTAssertNotNil((surface.view() as? UIVisualEffectView)?.effect)

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+import 'package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart';
 
 /// Raw state straight off the bridge — this is what proves the native query.
 class DuoStateReadout extends StatelessWidget {
@@ -51,7 +51,10 @@ class DuoStateReadout extends StatelessWidget {
                 'angle: ${angle == null ? 'n/a' : '${(angle * 180 / math.pi).toStringAsFixed(1)}°'}',
               ),
               Text('barEdge: ${state.verticalBarEdge.name}'),
-              Text('barSide: ${side?.name ?? 'none'}', key: const Key('barSide')),
+              Text(
+                'barSide: ${side?.name ?? 'none'}',
+                key: const Key('barSide'),
+              ),
               Text('corners: ${_insets(state.cornerInsets)}'),
               Text(
                 'screen: ${size.width.toStringAsFixed(0)}'

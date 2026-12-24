@@ -3,13 +3,19 @@ import Foundation
 
 /// Native implementation of HybridNitroFoldDuoProtocol on macOS.
 /// macOS has no fold or hinge, so the Duo state is permanently unsupported.
-public class NitroFoldDuoImpl: NSObject, HybridNitroFoldDuoProtocol {
+@objc(NitroFoldDuoImpl)
+public class NitroFoldDuoImpl: NSObject, HybridNitroFoldDuoProtocol, NitroFoldDuoImplementationProvider, @unchecked Sendable {
 
     private static let unavailable = DuoState(
         isSupported: false, hingeStatus: .unknown, verticalBarEdge: .unspecified,
         hingeAngle: nil, regions: [],
         cornerInsets: DuoInsets(left: 0, top: 0, right: 0, bottom: 0))
 
+    /// The bridge finds this provider on first use, including DartNative hosts
+    /// that never call a Flutter plugin registrar.
+    public static func registerNitroFoldDuoImplementation() {
+        NitroFoldDuoRegistry.register(NitroFoldDuoImpl())
+    }
 
     public func currentState() -> DuoState {
         return Self.unavailable

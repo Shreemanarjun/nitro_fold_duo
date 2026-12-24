@@ -1,34 +1,20 @@
-#
-# To learn more about a Podspec see http://guides.cocoapods.org/syntax/podspec.html.
-# Run `pod lib lint nitro_fold_duo.podspec` to validate before publishing.
-#
 Pod::Spec.new do |s|
   s.name             = 'nitro_fold_duo'
-  s.version          = '0.0.2'
-  s.summary          = 'A new Flutter FFI plugin project.'
+  s.version          = '0.0.3'
+  s.summary          = 'iPhone Duo fold, hinge and vertical bar geometry over Nitro FFI.'
   s.description      = <<-DESC
-A new Flutter FFI plugin project.
+Native fold, hinge and vertical bar geometry for iPhone Duo over Nitro FFI.
+The core is pure Dart with self-registering Apple implementations and no
+Flutter SDK dependency, so it runs in DartNative and Flutter hosts.
                        DESC
-  s.homepage         = 'http://example.com'
+  s.homepage         = 'https://github.com/Shreemanarjun/nitro_fold_duo'
   s.license          = { :file => '../LICENSE' }
-  s.author           = { 'Your Company' => 'email@example.com' }
+  s.author           = { 'Shreeman Arjun Sahu' => 'Shreemanarjunsahu@gmail.com' }
 
-  # This will ensure the source files in Classes/ are included in the native
-  # builds of apps using this FFI plugin. Podspec does not support relative
-  # paths, so Classes contains a forwarder C file that relatively imports
-  # `../src/*` so that the C sources can be shared among all target platforms.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
-
-  # If your plugin requires a privacy manifest, for example if it collects user
-  # data, update the PrivacyInfo.xcprivacy file to describe your plugin's
-  # privacy impact, and then uncomment this line. For more information,
-  # see https://developer.apple.com/documentation/bundleresources/privacy_manifest_files
-  # s.resource_bundles = {'nitro_fold_duo_privacy' => ['nitro_fold_duo/Sources/nitro_fold_duo/PrivacyInfo.xcprivacy']}
-
-  s.dependency 'FlutterMacOS'
-
   s.platform = :osx, '10.15'
+
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17',

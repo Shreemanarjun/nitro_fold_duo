@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+import 'package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart';
 import 'package:nitro_fold_duo_example/app.dart';
 import 'package:nitro_fold_duo_example/data/articles.dart';
 import 'package:nitro_fold_duo_example/pages/home_page.dart';
@@ -199,9 +199,7 @@ void main() {
         'Theme',
         'Enhance',
       ]) {
-        final item = barItems(
-          tester,
-        ).firstWhere((item) => item.title == title);
+        final item = barItems(tester).firstWhere((item) => item.title == title);
         item.onPressed!();
         await tester.pumpAndSettle();
       }
@@ -216,9 +214,9 @@ void main() {
     testWidgets('the bar opens the fold-aware dialog', (tester) async {
       await pumpDuo(tester);
 
-      barItems(
-        tester,
-      ).firstWhere((i) => i.title == 'Fold-aware dialog').onPressed!();
+      barItems(tester)
+          .firstWhere((i) => i.title == 'Fold-aware dialog')
+          .onPressed!();
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('foldDialog')), findsOneWidget);
@@ -227,9 +225,7 @@ void main() {
     testWidgets('the bar pushes the detail page', (tester) async {
       await pumpDuo(tester);
 
-      barItems(
-        tester,
-      ).firstWhere((i) => i.title == 'Open detail').onPressed!();
+      barItems(tester).firstWhere((i) => i.title == 'Open detail').onPressed!();
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('detailBody')), findsOneWidget);

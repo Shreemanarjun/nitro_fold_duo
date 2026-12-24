@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/widgets.dart' show EdgeInsets;
-import 'package:signals_flutter/signals_flutter.dart';
+import 'package:meta/meta.dart';
+import 'package:signals_core/signals_core.dart';
 
 import '../duo_bridge.dart';
 import '../nitro_fold_duo.native.dart';
@@ -13,15 +12,11 @@ StreamSubscription<DuoState>? _link;
 
 /// The live fold, camera and hinge state of the device.
 ///
-/// Read it inside a [SignalBuilder] — or with `duoState.watch(context)` — and
-/// the widget rebuilds whenever the device changes:
+/// Read it directly or watch it from Flutter with a `SignalBuilder`; Flutter
+/// hosts get `SignalBuilder` and `watch(context)` from
+/// `package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart`.
 ///
-/// ```dart
-/// SignalBuilder(builder: (context) => Text(duoState.value.hingeStatus.name))
-/// ```
-///
-/// It always has a value. Where the native bridge is unavailable — under
-/// `flutter test`, or on a platform the plugin does not build for — that value
+/// It always has a value. Where the native bridge is unavailable, that value
 /// is [duoStateUnavailable] rather than an error.
 ///
 /// The native subscription starts on first read and is shared by every
@@ -73,15 +68,6 @@ final ReadonlySignal<DuoHingeStatus> duoHingeStatus = computed(
   options: ComputedOptions(name: 'duoHingeStatus'),
 );
 
-/// What the display's rounded corners eat into each edge.
-///
-/// Flutter's own padding describes bars and cutouts but says nothing about
-/// corner radius, so content at a corner can be clipped by it.
-final ReadonlySignal<EdgeInsets> duoCornerInsets = computed(
-  () => duoState.value.cornerInsets.edgeInsets,
-  options: ComputedOptions(name: 'duoCornerInsets'),
-);
-
 /// The edge the system reserves for the vertical bar, whether or not one is
 /// currently visible.
 final ReadonlySignal<DuoVerticalBarEdge> duoVerticalBarEdge = computed(
@@ -91,8 +77,8 @@ final ReadonlySignal<DuoVerticalBarEdge> duoVerticalBarEdge = computed(
 
 /// Publishes [state] as though the device had reported it.
 ///
-/// For tests and widget previews: it lets a fold, a camera or a bar edge be
-/// staged without a device. Pass null to drop back to what the device reports.
+/// For tests and previews: it lets a fold, a camera or a bar edge be staged
+/// without a device. Pass null to drop back to what the device reports.
 @visibleForTesting
 void debugSetDuoState(DuoState? state) {
   // Read the getter first so the signal exists, then write through it. The

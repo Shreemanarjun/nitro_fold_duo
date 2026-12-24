@@ -11,8 +11,9 @@ namespace {
 DuoState unavailable() {
     DuoState state;
     state.isSupported = false;
-    state.hingeStatus = DUOHINGESTATUS_UNKNOWN;
-    state.verticalBarEdge = DUOVERTICALBAREDGE_UNSPECIFIED;
+    state.hingeStatus = NITRO_NITRO_FOLD_DUO_DUOHINGESTATUS_UNKNOWN;
+    state.verticalBarEdge =
+        NITRO_NITRO_FOLD_DUO_DUOVERTICALBAREDGE_UNSPECIFIED;
     state.hingeAngle = std::nullopt;
     state.regions = {};
     state.cornerInsets = DuoInsets{0.0, 0.0, 0.0, 0.0};

@@ -42,3 +42,10 @@ migrate_working_dir/
 # declares the same dependency and ships no symlink.
 /ios/FlutterFramework
 /macos/FlutterFramework
+
+# Published package metadata and local build outputs
+/dist/
+/packages/*/pubspec.lock
+/packages/*/build/
+/packages/*/.dart_tool/
+/packages/*/ios/.symlinks/

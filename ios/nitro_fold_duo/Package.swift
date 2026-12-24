@@ -7,12 +7,9 @@ let package = Package(
     products: [
         .library(name: "nitro-fold-duo", targets: ["nitro_fold_duo"]),
     ],
-    dependencies: [
-        .package(name: "FlutterFramework", path: "../FlutterFramework"),
-    ],
     targets: [
-        // C/C++ bridge — SPM requires Swift and C++ in separate targets.
-        // nitro headers (nitro.h, dart_api_dl.h …) are copied into include/
+        // C/C++ bridge: SPM requires Swift and C++ in separate targets.
+        // nitro headers (nitro.h, dart_api_dl.h ...) are copied into include/
         // by `nitrogen link`, so no extra header search path is needed.
         .target(
             name: "NitroFoldDuoCpp",
@@ -24,11 +21,11 @@ let package = Package(
             ]
         ),
         // Swift implementation + generated bridge.
+        // No FlutterFramework dependency: the core also runs under DartNative.
         .target(
             name: "nitro_fold_duo",
             dependencies: [
                 "NitroFoldDuoCpp",
-                .product(name: "FlutterFramework", package: "FlutterFramework"),
             ],
             path: "Sources/NitroFoldDuo"
         ),

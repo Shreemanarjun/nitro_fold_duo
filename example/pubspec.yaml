@@ -39,6 +39,11 @@ dependencies:
     # the parent directory to use the current plugin's version.
     path: ../
 
+  nitro_fold_duo_flutter_ui:
+    # Flutter widgets live in the companion UI package, which re-exports the
+    # pure-Dart core.
+    path: ../packages/nitro_fold_duo_flutter_ui
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
@@ -64,6 +69,11 @@ patrol:
     bundle_id: dev.shreeman.nitroFoldDuoExample
   android:
     package_name: dev.shreeman.nitro_fold_duo_example
+
+# nitro_fold_duo_flutter_ui depends on the published core; use the local one.
+dependency_overrides:
+  nitro_fold_duo:
+    path: ../
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

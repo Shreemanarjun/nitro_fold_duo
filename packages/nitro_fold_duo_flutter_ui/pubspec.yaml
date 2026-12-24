@@ -1,0 +1,34 @@
+name: nitro_fold_duo_flutter_ui
+description: Flutter widgets and Flutter geometry adapters for nitro_fold_duo, re-exporting the pure-Dart core.
+version: 0.0.1
+homepage: https://github.com/Shreemanarjun/nitro_fold_duo
+repository: https://github.com/Shreemanarjun/nitro_fold_duo/tree/main/packages/nitro_fold_duo_flutter_ui
+issue_tracker: https://github.com/Shreemanarjun/nitro_fold_duo/issues
+documentation: https://github.com/Shreemanarjun/nitro_fold_duo/blob/main/README.md
+topics:
+  - foldable
+  - iphone-duo
+  - flutter
+  - nitro
+  - liquid-glass
+
+environment:
+  sdk: ^3.7.0
+  flutter: '>=3.29.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nitro_fold_duo: ^0.0.3
+  signals_flutter: ^7.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: NitroFoldDuoFlutterUiPlugin

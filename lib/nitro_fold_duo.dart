@@ -1,25 +1,13 @@
-/// iPhone Duo support: fold and camera geometry, hinge state, and the system's
-/// vertical control bar.
+/// iPhone Duo core: fold, camera, hinge and vertical bar geometry over Nitro
+/// FFI, with no Flutter SDK dependency.
 ///
-/// The device is exposed as signals — read [duoState] inside a `SignalBuilder`
-/// and a widget rebuilds when the device folds, rotates or moves display.
-/// `signals_flutter` is re-exported, so that is the only import you need.
+/// Flutter widgets and Material integrations live in
+/// `package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart`.
 library;
 
-export 'package:signals_flutter/signals_flutter.dart';
+export 'package:signals_core/signals_core.dart';
 
-export 'src/bar/duo_bar_item.dart';
-export 'src/bar/duo_bar_metrics.dart';
-export 'src/bar/duo_bar_scaffold.dart';
-export 'src/bar/duo_bar_style.dart';
-export 'src/bar/duo_glass_capsule.dart';
-export 'src/bar/duo_glass_surface.dart';
-export 'src/bar/duo_vertical_bar.dart';
 export 'src/duo_bridge.dart';
 export 'src/geometry/duo_geometry.dart';
 export 'src/geometry/duo_signals.dart';
 export 'src/nitro_fold_duo.native.dart';
-export 'src/widgets/duo_builder.dart';
-export 'src/widgets/duo_display_features.dart';
-export 'src/widgets/duo_occlusion_safe_area.dart';
-export 'src/widgets/duo_split.dart';

@@ -1,9 +1,23 @@
-plugins {
-    id "com.android.library"
-    // Flutter's build infrastructure applies KGP automatically (built-in Kotlin).
-    // Do NOT add "org.jetbrains.kotlin.android" here — it triggers a deprecation
-    // warning and will break in future Flutter versions.
-    // See: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin
+// Self-contained for the standalone wrapper `dn publish` builds, and still
+// consumed as a module by Flutter apps (which supply the same plugin versions).
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.11.1'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
+    }
+}
+
+apply plugin: 'com.android.library'
+
+// Flutter's build infrastructure applies KGP automatically (built-in Kotlin);
+// DartNative's standalone Gradle wrapper does not, so apply it only when the
+// host has not already applied the Kotlin plugin.
+if (extensions.findByName("kotlin") == null) {
+    pluginManager.apply("org.jetbrains.kotlin.android")
 }
 
 group = "dev.shreeman.nitro_fold_duo"
@@ -27,7 +41,7 @@ android {
 
     buildTypes {
         // Flutter's profile variant: without an explicit profile buildType,
-        // AGP builds the plugin's CMake code with the DEBUG config — the
+        // AGP builds the plugin's CMake code with the DEBUG config, so the
         // whole native library ships at -O0 in profile mode. Inherit release
         // so profile builds measure optimized native code.
         profile {
@@ -43,7 +57,7 @@ android {
 
     sourceSets {
         main {
-            // Do NOT add to java.srcDirs — in AGP 8.x that routes .kt files
+            // Do NOT add to java.srcDirs: in AGP 8.x that routes .kt files
             // through the Java compiler and causes "Unresolved reference" errors.
             kotlin.srcDirs += "${project.projectDir}/../lib/src/generated/kotlin"
         }

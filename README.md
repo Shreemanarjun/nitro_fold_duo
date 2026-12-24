@@ -1,24 +1,29 @@
 # nitro_fold_duo
 
-iPhone Duo support for Flutter: fold and camera geometry, hinge state, and the
-system's vertical control bar. Bridged with [Nitro](https://pub.dev/packages/nitro)
-over FFI — no method channels.
+iPhone Duo fold, camera and hinge geometry with a vertical control bar, bridged
+with [Nitro](https://pub.dev/packages/nitro) over FFI and no method channels.
+
+The core package is pure Dart and runs under Flutter, DartNative and other Dart
+hosts. Flutter widgets, Material integrations and the Liquid Glass platform
+views live in the companion `nitro_fold_duo_flutter_ui` package, which
+re-exports the core.
 
 ```yaml
 dependencies:
-  nitro_fold_duo: ^0.0.2
+  nitro_fold_duo_flutter_ui: ^0.0.1
 ```
 
 ```dart
-import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+import 'package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart';
 
 SignalBuilder(
   builder: (context) => Text(duoState.value.hingeStatus.name),
 )
 ```
 
-`signals_flutter` is re-exported, so `SignalBuilder`, `signal` and `computed`
-come with that one import.
+`signals_flutter` is re-exported by the Flutter UI package, so `SignalBuilder`,
+`signal` and `computed` come with that one import. The pure-Dart core re-exports
+`signals_core` and works without the Flutter SDK.
 
 | Closed | Partially folded | Open flat |
 |---|---|---|
@@ -32,7 +37,8 @@ The example app, on an iPhone Duo running iOS 27.1. One layout, three poses.
 |---|---|
 | Build toolchain | Xcode 27.1 (iOS 27.1 SDK) |
 | Runtime | iOS 27.1+ for fold APIs; older reports `isSupported == false` |
-| Dart / Flutter | Dart 3, `signals_flutter` (re-exported) |
+| Dart and Flutter | Dart 3.7+, Flutter 3.29+, `nitro` 1.0.0 |
+| DartNative | DartNative 1.10.1 on Android and iOS, core package only |
 
 The reserved-region, hinge and vertical-bar APIs are introduced in 27.1 and do
 not exist in earlier SDKs. They are runtime-guarded. Select the toolchain per
@@ -47,13 +53,13 @@ DEVELOPER_DIR=/path/to/Xcode-27.1.app/Contents/Developer flutter build ios --sim
 | Platform | Fold and hinge | Vertical bar |
 |---|---|---|
 | iOS 27.1+ | reserved regions, hinge angle, corner insets | real Liquid Glass |
-| iOS < 27.1 | `isSupported == false` | — |
-| Android | Jetpack WindowManager + hinge sensor | — |
-| macOS, Windows, Linux | `isSupported == false` | — |
+| iOS < 27.1 | `isSupported == false` | none |
+| Android | Jetpack WindowManager + hinge sensor | none |
+| macOS, Windows, Linux | `isSupported == false` | none |
 
 Every platform answers the whole API. Where there is no fold, state is
-`duoStateUnavailable` and bar calls are accepted and ignored — no platform
-checks required at the call site.
+`duoStateUnavailable` and bar calls are accepted and ignored, so the call site
+needs no platform checks.
 
 Android reports fold bounds, posture and separation through `FoldingFeature`,
 emits an occlusion when the hinge occludes fully, reads `TYPE_HINGE_ANGLE`
@@ -72,7 +78,7 @@ Wrap the app once, then build screens with `DuoBarScaffold`:
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+import 'package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart';
 
 void main() => runApp(const MyApp());
 
@@ -105,6 +111,78 @@ class HomePage extends StatelessWidget {
 }
 ```
 
+## Packages
+
+| Package | Contents | Flutter SDK required |
+|---|---|---|
+| `nitro_fold_duo` | Nitro bridge, `DuoState` models, pure geometry helpers and pure signals | No |
+| `nitro_fold_duo_flutter_ui` | Flutter widgets, Flutter geometry adapters, `DuoLayout`, Glass platform views and `signals_flutter` re-export | Yes |
+
+Flutter apps depend on `nitro_fold_duo_flutter_ui`, which brings in the core.
+Flutter iOS apps register `NitroFoldDuoFlutterUiPlugin` from the UI package for
+the platform views. The core implementation is self-registering on Apple, so it
+works with or without that plugin and has no Flutter dependency. Android
+registers `NitroFoldDuoPlugin` from the core, and that class implements only
+`FlutterPlugin`.
+
+The example app depends on both local packages. In a real app:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  nitro_fold_duo_flutter_ui: ^0.0.1
+```
+
+### DartNative
+
+The pure-Dart core runs under DartNative on Android and iOS. Add the native
+packages and the core plugin to a DartNative app:
+
+```yaml
+dependencies:
+  dartnative: ^1.0.0
+  dartnative_ios: ^1.0.0
+  dartnative_android: ^1.0.0
+  nitro: ^1.0.0
+  nitro_fold_duo: ^0.0.3
+```
+
+Run `dn pub get`. DartNative generates `NitroFoldDuoPlugin` into the Android
+plugin registrant. On iOS `NitroFoldDuoImpl` is found through
+`NitroFoldDuoImplementationProvider` and `NitroFoldDuoRegistry`, so no Flutter
+registrar call is required. Import the core and read the bridge:
+
+```dart
+import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+
+final state = NitroFoldDuo.instance.currentState();
+final band = duoDivisionBandIn(state, width: 400, height: 800);
+final insets = duoOcclusionInsetsIn(state, width: 400, height: 800);
+final live = duoState.value; // pure signals_core signal
+```
+
+Android uses `Application.ActivityLifecycleCallbacks` to track the resumed
+activity and does not depend on Flutter's `ActivityAware`. iOS finds the host
+root view for region coordinates and falls back from `FlutterViewController` to
+the window root view.
+
+DartNative limits:
+
+- The Flutter widgets, `DuoLayout`, `DuoDisplayFeatures` and Liquid Glass
+  platform views are not available in DartNative because the UI package depends
+  on the Flutter SDK.
+- The Android vertical bar is accepted and ignored, as it is under Flutter.
+  `verticalBarEdge` is always `unspecified` on Android.
+- iOS reserved regions, hinge angle, corner insets and the vertical bar edge
+  need iOS 27.1 or later. Older iOS reports `isSupported == false`.
+- Android needs a resumed Activity to read WindowManager geometry. Plugins are
+  attached from the application context, and geometry turns on when an Activity
+  resumes.
+- iOS builds with the installed Xcode must use a deployment target of iOS 15.0
+  or later for the DartNative probe template, while the podspec declares iOS
+  13.0. Fold APIs remain runtime guarded.
+
 ## State
 
 `duoState` is a signal holding the live device state. Read it inside a
@@ -120,7 +198,7 @@ SignalBuilder(
 )
 ```
 
-Derived signals avoid rebuilding on unrelated changes — this line does not
+Derived signals avoid rebuilding on unrelated changes. This line does not
 rebuild when a camera region moves:
 
 ```dart
@@ -134,12 +212,14 @@ SignalBuilder(builder: (context) => Text(duoHingeStatus.value.name))
 | `duoActiveOcclusions` | `List<DuoReservedRegion>` | Regions that can obscure content |
 | `duoHingeStatus` | `DuoHingeStatus` | `unknown` · `closed` · `partiallyOpen` · `fullyOpen` |
 | `duoVerticalBarEdge` | `DuoVerticalBarEdge` | `unspecified` · `leading` · `trailing` |
-| `duoCornerInsets` | `EdgeInsets` | Clearance required by rounded display corners |
+| `duoCornerInsets` | `EdgeInsets` | Flutter UI package only: corner clearance as Flutter insets |
 
-`duoState` always holds a value. Where no bridge exists — under `flutter test`,
-or on an unsupported platform — it reports `duoStateUnavailable` rather than
-throwing. The native subscription starts on first read and is shared across
-listeners.
+`duoState` always holds a value. Where no bridge exists, under a test host or on
+an unsupported platform, it reports `duoStateUnavailable` rather than throwing.
+The native subscription starts on first read and is shared across listeners.
+The pure core exposes `duoState`, `duoActiveDivision`, `duoActiveOcclusions`,
+`duoHingeStatus` and `duoVerticalBarEdge`. The Flutter UI package adds
+`duoCornerInsets` and the `EdgeInsets` adapters.
 
 ![Everything the bridge reports](doc/screenshots/duo-state.png)
 
@@ -160,8 +240,10 @@ thing to branch on.
 A `DuoReservedRegion` has `kind` (`division` or `occlusion`), `isActive`, and
 geometry read through the `rect`, `margins` and `isHorizontalBand` extensions.
 
-**`rect`** is in Flutter logical pixels relative to the Flutter view, and
-already includes `margins`. Do not inset by them again.
+**`rect`** is in logical pixels relative to the host view, and already includes
+`margins`. Do not inset by them again. In DartNative use the pure helpers
+`duoDivisionBandIn`, `duoOcclusionInsetsIn` and `duoDivisionEdgeInsetsIn`,
+which work in logical pixels without Flutter types.
 
 **Branch on `hingeStatus`, not `hingeAngle`.** No numeric range or zero
 convention is documented, update rate is system policy, and requesting 135°
@@ -213,7 +295,7 @@ when it is taller than it is wide. Pass `fallbackAxis` to pin one axis.
 
 | Parameter | |
 |---|---|
-| `primary`, `secondary` | Required. Leading/top and trailing/bottom panes |
+| `primary`, `secondary` | Required. Leading or top pane, and trailing or bottom pane |
 | `fallbackAxis` | `Axis` to pin when no fold applies; null follows the box |
 | `band` | Drawn inside the reserved crease; nothing tappable belongs here |
 
@@ -222,10 +304,10 @@ nest a `DuoSplit` inside a scroll view or a navigation container.
 
 ### DuoOcclusionSafeArea
 
-Insets a child clear of whatever can obscure it — on Duo, the camera. Each
-region is cleared from the single cheapest edge it touches, so a corner camera
-costs one side rather than two. It also clears a fold that only runs down one
-edge of the box, which is what Split View leaves of it.
+Insets a child clear of whatever can obscure it, such as the camera on Duo.
+Each region is cleared from the single cheapest edge it touches, so a corner
+camera costs one side rather than two. It also clears a fold that only runs down
+one edge of the box, which is what Split View leaves of it.
 
 ```dart
 DuoOcclusionSafeArea(
@@ -235,13 +317,13 @@ DuoOcclusionSafeArea(
 ```
 
 iOS already folds some of this into the safe area. Nesting this inside a
-`SafeArea` can inset twice for the same camera — use one or the other per box.
+`SafeArea` can inset twice for the same camera, so use one or the other per box.
 
 ### DuoDisplayFeatures
 
 `dart:ui` populates `MediaQuery.displayFeatures` on Android only. On iPhone Duo
-it is empty, so `DisplayFeatureSubScreen` — and every dialog, popup and route
-built on it — has no fold to avoid.
+it is empty, so `DisplayFeatureSubScreen`, and every dialog, popup and route
+built on it, has no fold to avoid.
 
 ```dart
 MaterialApp(
@@ -316,14 +398,14 @@ DuoBarScaffold(
 | `titleBackdrop` | System material behind `title`; `true` by default |
 | `tint`, `style` | See [Styling](#styling) |
 
-Where the system keeps bars horizontal — the inner display in portrait, and
-every other iPhone — the strip does not exist and `horizontalChrome` draws your
-ordinary app bar and tab bar around `body` instead. Omit it and `body` is used
-bare.
+Where the system keeps bars horizontal, such as the inner display in portrait
+and every other iPhone, the strip does not exist and `horizontalChrome` draws
+your ordinary app bar and tab bar around `body` instead. Omit it and `body` is
+used bare.
 
 `background` is for a hero or header image, which the system lets run past the
-safe area and under the bar — `UIBackgroundExtensionView` in UIKit. `body`
-stays inset.
+safe area and under the bar, as with `UIBackgroundExtensionView` in UIKit.
+`body` stays inset.
 
 ```dart
 DuoBarScaffold(
@@ -358,7 +440,7 @@ DuoBarItem(
 |---|---|
 | `symbol` | Required. SF Symbol name, e.g. `square.and.arrow.up` |
 | `title` | Required. Accessibility label, and the wording used in a menu |
-| `onPressed` | Unused when `menu` is non-empty — the button opens the menu |
+| `onPressed` | Unused when `menu` is non-empty, because the button opens the menu |
 | `endsGroup` | Start a new capsule after this item |
 | `menu` | Entries behind this item in a real `UIMenu` |
 | `visibilityPriority` | How long this item keeps its place in the strip |
@@ -373,7 +455,7 @@ never overflows by exactly one item. Groups stay whole and in order.
 ### Visibility priority
 
 Left alone, a bar overflows bottom to top. `DuoBarVisibilityPriority` changes
-that order — the mirror of `ToolbarItemVisibilityPriority`:
+that order and mirrors `ToolbarItemVisibilityPriority`:
 
 ```dart
 DuoBarItem(
@@ -393,7 +475,7 @@ DuoBarItem(
 
 The lowest priority goes first, and between equals the capsule nearest the
 bottom. Capsules move whole, so a capsule is as important as its most
-important button — give a group one priority to move it as a unit.
+important button. Give a group one priority to move it as a unit.
 
 ### DuoVerticalBar
 
@@ -419,7 +501,7 @@ Row(
 
 ### DuoGlassCapsule
 
-A single capsule of icon buttons — the real `UIGlassEffect` material on iOS,
+A single capsule of icon buttons: the real `UIGlassEffect` material on iOS,
 hosted as a platform view, and a blurred capsule of the same footprint
 elsewhere. Size it yourself.
 
@@ -524,7 +606,7 @@ final (:top, :bottom) = DuoLayout.barInsets(
 // The band dividing a box of this size, or null if no fold crosses it.
 final split = duoDivisionBand(state, const Size(400, 800));
 if (split != null) {
-  debugPrint('${split.horizontal ? 'top/bottom' : 'left/right'} at ${split.band}');
+  debugPrint('${split.horizontal ? 'top and bottom' : 'left and right'} at ${split.band}');
 }
 
 // Padding that clears the cameras out of that same box.
@@ -547,7 +629,9 @@ final fitted = duoBarOverflow(
 ## Testing
 
 ```sh
-flutter test                 # 124 tests, 100% line coverage
+dart test                                                   # 23 pure core tests
+(cd packages/nitro_fold_duo_flutter_ui && flutter test)     # 124 Flutter tests
+(cd example && flutter test)                               # 13 example tests
 ```
 
 Stage device state without hardware:
@@ -672,11 +756,18 @@ nitrogen link       # wire them into the native build systems
 sources only when missing. After editing one of those files, delete the copy
 under `ios/nitro_fold_duo/Sources/NitroFoldDuo/` and run `nitrogen link` again.
 
+`nitrogen link` also creates starter `NitroFoldDuoPlugin.swift` and
+`NitroFoldDuoModuleImpl.swift` files when no plugin entry class exists. This
+repository keeps the core self-registering through `NitroFoldDuoImpl` and the
+Flutter platform view plugin in `packages/nitro_fold_duo_flutter_ui`, so delete
+those generated starter files and their SPM copies after running `nitrogen
+link`.
+
 ## Reference
 
-- [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) — HIG
-- [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo) — technology overview
+- [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo): HIG
+- [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo): technology overview
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

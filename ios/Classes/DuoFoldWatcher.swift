@@ -1,5 +1,4 @@
 import Combine
-import Flutter
 import Foundation
 import UIKit
 
@@ -94,7 +93,7 @@ private final class DuoProbeView: UIView {
     }
 }
 
-/// Watches iPhone Duo fold/camera geometry and hinge state for the Flutter view.
+/// Watches iPhone Duo fold/camera geometry and hinge state for the host view.
 ///
 /// Requires the iOS 27.1 SDK to build; the APIs are runtime-guarded so the
 /// plugin still runs on older systems (reporting `isSupported == false`).
@@ -120,7 +119,7 @@ final class DuoFoldWatcher {
     }
 
     @objc private func attach() {
-        guard probe?.window == nil, let host = Self.flutterView() else { return }
+        guard probe?.window == nil, let host = Self.hostView() else { return }
         probe?.removeFromSuperview()
 
         let probe = DuoProbeView(frame: host.bounds)
@@ -222,27 +221,16 @@ final class DuoFoldWatcher {
                 cornerInsets: corners))
     }
 
-    /// The `FlutterViewController`'s view, so region frames land in Flutter's
-    /// coordinate space. Falls back to the window's root view.
-    private static func flutterView() -> UIView? {
+    /// The host's root view, so region frames land in the coordinate space the
+    /// Dart UI uses. Under Flutter this is the Flutter view; under DartNative
+    /// it is the DartNative host view.
+    private static func hostView() -> UIView? {
         let windows = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
         guard
-            let root = (windows.first(where: \.isKeyWindow) ?? windows.first)?
-                .rootViewController
+            let window = windows.first(where: \.isKeyWindow) ?? windows.first
         else { return nil }
-        return firstFlutterView(in: root) ?? root.viewIfLoaded
-    }
-
-    private static func firstFlutterView(in controller: UIViewController) -> UIView? {
-        if let flutter = controller as? FlutterViewController { return flutter.viewIfLoaded }
-        for child in controller.children {
-            if let view = firstFlutterView(in: child) { return view }
-        }
-        if let presented = controller.presentedViewController {
-            return firstFlutterView(in: presented)
-        }
-        return nil
+        return window.rootViewController?.viewIfLoaded ?? window
     }
 }

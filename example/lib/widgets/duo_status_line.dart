@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nitro_fold_duo/nitro_fold_duo.dart';
+import 'package:nitro_fold_duo_flutter_ui/nitro_fold_duo_flutter_ui.dart';
 
 /// One line of what the device is doing right now, under whatever the app is
 /// showing.
