@@ -37,7 +37,7 @@ The example app, on an iPhone Duo running iOS 27.1. One layout, three poses.
 |---|---|
 | Build toolchain | Xcode 27.1 (iOS 27.1 SDK) |
 | Runtime | iOS 27.1+ for fold APIs; older reports `isSupported == false` |
-| Dart and Flutter | Dart 3.7+, Flutter 3.29+, `nitro` 1.0.0 |
+| Dart and Flutter | Dart 3.7+, Flutter 3.29+, `nitro` 1.1.0 |
 | DartNative | DartNative 1.10.1 on Android and iOS, core package only |
 
 The reserved-region, hinge and vertical-bar APIs are introduced in 27.1 and do
@@ -144,7 +144,7 @@ dependencies:
   dartnative: ^1.0.0
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
-  nitro: ^1.0.0
+  nitro: ^1.1.0
   nitro_fold_duo: ^0.0.3
 ```
 

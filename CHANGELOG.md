@@ -1,3 +1,7 @@
+## Unreleased
+
+- Upgraded to Nitro 1.1.0 (`nitro` / `nitro_generator` / `nitro_annotations` 1.1.0) and regenerated all bridges (shared Dart bridge bootstrap, lazy Swift/Kotlin registration, packed-53 instance-id layout).
+
 ## 0.0.3
 
 * Removed stale unused `linux/src/HybridNitroFoldDuoImpl.cpp` and `windows/src/HybridNitroFoldDuoImpl.cpp` TODO stubs; the desktop build compiles `src/HybridNitroFoldDuo.cpp` via `NITRO_IMPL_SRC_nitro_fold_duo` (unchanged behaviour: `isSupported == false`).
