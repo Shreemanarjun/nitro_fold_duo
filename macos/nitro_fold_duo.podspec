@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'nitro_fold_duo'
-  s.version          = '0.0.3'
+  s.version          = '0.0.4'
   s.summary          = 'iPhone Duo fold, hinge and vertical bar geometry over Nitro FFI.'
   s.description      = <<-DESC
 Native fold, hinge and vertical bar geometry for iPhone Duo over Nitro FFI.

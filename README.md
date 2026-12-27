@@ -145,7 +145,7 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   nitro: ^1.1.0
-  nitro_fold_duo: ^0.0.3
+  nitro_fold_duo: ^0.0.4
 ```
 
 Run `dn pub get`. DartNative generates `NitroFoldDuoPlugin` into the Android

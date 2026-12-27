@@ -1,6 +1,6 @@
 name: nitro_fold_duo
 description: iPhone Duo support over Nitro FFI, with pure-Dart fold geometry and self-registering native Apple and Android implementations.
-version: 0.0.3
+version: 0.0.4
 homepage: https://github.com/Shreemanarjun/nitro_fold_duo
 repository: https://github.com/Shreemanarjun/nitro_fold_duo
 issue_tracker: https://github.com/Shreemanarjun/nitro_fold_duo/issues

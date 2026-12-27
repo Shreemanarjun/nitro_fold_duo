@@ -19,7 +19,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  nitro_fold_duo: ^0.0.3
+  nitro_fold_duo: ^0.0.4
   signals_flutter: ^7.1.0
 
 dev_dependencies:
